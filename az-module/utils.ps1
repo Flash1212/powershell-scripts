@@ -2,7 +2,7 @@
 function Invoke-Notice {
     param(
         [Parameter(Mandatory = $true)]
-        [System.String]$message
+        [String]$message
     )
 
     Write-Host "NOTICE: " -ForegroundColor blue -NoNewline
@@ -13,7 +13,7 @@ function Invoke-Notice {
 # Best performance for PowerShell 7.2+
 function Read-DotEnv {
     [Parameter(Mandatory = $true)]
-    [System.String]$EnvFilePath
+    [String]$EnvFilePath
 
     switch -File $EnvFilePath {
         default {

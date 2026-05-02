@@ -77,15 +77,18 @@ function New-WebApp {
 
     )
 
-    Invoke-Notice "Creating log analytics workspace: $WorkspaceName in Location: $Location"
+    Invoke-Notice "Creating log analytics workspace: $WorkspaceName in resource group: $ResourceGroup"
     $WorkspaceId = az monitor log-analytics workspace create `
         --name $WorkspaceName `
         --location $Location `
         --resource-group $ResourceGroup `
         --output tsv `
         --query id
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to create log analytics workspace '$WorkspaceName' in resource group '$ResourceGroup'. Azure CLI exited with code $LASTEXITCODE."
+    }
 
-    Invoke-Notice "Creating application insights: $AppInsightsName in Location: $Location"
+    Invoke-Notice "Creating application insights: $AppInsightsName in resource group: $ResourceGroup"
     $AppInsightConnectionString = az monitor app-insights component create `
         --app $AppInsightsName `
         --application-type web `
@@ -94,18 +97,24 @@ function New-WebApp {
         --output 'tsv' `
         --resource-group $ResourceGroup `
         --workspace $WorkspaceId
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to create application insights '$AppInsightsName' in resource group '$ResourceGroup'. Azure CLI exited with code $LASTEXITCODE."
+    }
 
-    Invoke-Notice "Creating App Service Plan: $PlanName in Location: $Location with SKU: $PlanSku"
+    Invoke-Notice "Creating App Service Plan: $PlanName in resource group: $ResourceGroup with SKU: $PlanSku"
     $servicePlanArgs = @(
         '--name', $PlanName,
         '--location', $Location,
         '--sku', $PlanSku,
-        '--resource-group', $ResourceGroup
+        '--resource-group', $ResourceGroup,
+        '--output', 'tsv',
+        '--query', 'id'
     )
-    if ($Linux -eq 1) {
-        $servicePlanArgs += '--is-linux'
-    }
+    if ($Linux -eq 1) { $servicePlanArgs += '--is-linux' }
     $PlanId = az appservice plan create @servicePlanArgs
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to create app service plan '$PlanName' in resource group '$ResourceGroup'. Azure CLI exited with code $LASTEXITCODE."
+    }
 
     Invoke-Notice "Creating Web App: $AppName in App Svc Plan: $PlanName with App Insights: $AppInsightsName"
     $AppInsightsAgentExtVer = '~2'
@@ -114,6 +123,9 @@ function New-WebApp {
         --name $AppName `
         --plan $PlanId `
         --resource-group $ResourceGroup
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to create web app '$AppName' in app service plan '$PlanName'. Azure CLI exited with code $LASTEXITCODE."
+    }
 
     $appSettingsArgs = @(
         "APPLICATIONINSIGHTS_AGENT_EXTENSION_VERSION=$AppInsightsAgentExtVer",
@@ -126,6 +138,9 @@ function New-WebApp {
         --name $AppName `
         --settings @appSettingsArgs `
         --output none
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to configure web app '$AppName' application settings for Application Insights. Azure CLI exited with code $LASTEXITCODE."
+    }
 
     return $WebApp
 }
