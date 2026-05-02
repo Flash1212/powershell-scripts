@@ -1,29 +1,36 @@
 
 param(
     [Parameter(Mandatory = $true)]
-    [System.String]$csprojPath,  # Path to the .csproj file
+    [System.String]$CsprojPath,  # Path to the .csproj file
     [Parameter(Mandatory = $false)]
-    [System.Boolean]$deployApp,  # Deploy application to Azure
+    [System.Boolean]$DeployApp,  # Deploy application to Azure
     [Parameter(Mandatory = $false)]
-    [System.String]$envFilePath  # Path to the .env file
+    [System.String]$EnvFilePath,  # Path to the .env file
+    [Parameter(Mandatory = $false)]
+    [String]$SlotName
 )
 
-$file = Get-Item $csprojPath
-$directory = $file.Directory
-$publishDir = Join-Path $directory.FullName "publish"
-$zipDestination = Join-Path $directory.FullName "deploy.zip"
-
-if ($deployApp -and -not $envFilePath) {
-    throw "The -envFilePath parameter is required when -deployApp is specified."
+$file = Get-Item $CsprojPath -ErrorAction SilentlyContinue
+if (-not $file -or $file.Extension -ne '.csproj') {
+    throw "The specified path '$CsprojPath' is not a valid .csproj file."
 }
 
-if ($deployApp) {
+$directory = $file.Directory
+$publishDir = Join-Path $directory.FullName "publish"
+$utilsPath = Join-Path $PSScriptRoot '..\az-module\utils.ps1'
+$zipDestination = Join-Path $directory.FullName "deploy.zip"
+
+if ($DeployApp -and -not $EnvFilePath) {
+    throw "The -EnvFilePath parameter is required when -DeployApp is specified."
+}
+
+if ($DeployApp) {
     try {
-        . "$PSScriptRoot\utils.ps1"
-        Read-DotEnv -envFilePath $envFilePath
+        . "$utilsPath"
+        Read-DotEnv -EnvFilePath $EnvFilePath
     }
     catch {
-        Write-Error "Failed to import utils file: $_"
+        throw "Failed to import utils file: $utilsPath"
     }
 }
 
@@ -49,15 +56,26 @@ function Deploy-Application {
         [Parameter(Mandatory = $true)]
         [System.String]$resourceGroup,
         [Parameter(Mandatory = $true)]
-        [System.String]$srcPath
+        [System.String]$srcPath,
+        [Parameter(Mandatory = $false)]
+        [String]$slotName
     )
 
     Invoke-Notice "Deploying application $name to Azure"
-    az webapp deploy `
-        --name $name `
-        --resource-group $resourceGroup `
-        --src-path $srcPath `
-        --type zip
+    deployArgs = @(
+        '--name', $name,
+        '--resource-group', $resourceGroup,
+        '--src-path', $srcPath,
+        '--type', 'zip'
+    )
+    if ($slotName) {
+        $deployArgs += @('--slot', $slotName)
+    }
+
+    az webapp deploy @deployArgs
+    if ($LASTEXITCODE -ne 0) {
+        throw "Failed to deploy application '$name' to Azure. Azure CLI exited with code $LASTEXITCODE."
+    }
 }
 
 function Publish-Application {
@@ -108,11 +126,12 @@ function Start-Publish {
 
 Start-Publish
 
-if ($deployApp) {
-    
+if ($DeployApp) {
+
     Deploy-Application `
         -name $env:SITENAME `
         -resourceGroup $env:RESOURCEGROUP `
         -srcPath $zipDestination
+    -slotName $SlotName
 }
 
