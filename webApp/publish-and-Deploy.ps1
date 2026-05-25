@@ -131,7 +131,7 @@ if ($DeployApp) {
     Deploy-Application `
         -name $env:SITENAME `
         -resourceGroup $env:RESOURCEGROUP `
-        -srcPath $zipDestination
-    -slotName $SlotName
+        -srcPath $zipDestination `
+        -slotName $SlotName
 }
 
