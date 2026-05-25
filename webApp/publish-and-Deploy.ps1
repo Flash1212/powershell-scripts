@@ -61,8 +61,15 @@ function Deploy-Application {
         [String]$slotName
     )
 
-    Invoke-Notice "Deploying application $name to Azure"
-    deployArgs = @(
+    $nmsg = "Deploying application $name to Azure"
+    if ($slotName) {
+        $nmsg += " ($slotName slot)"
+    }
+    else {
+        $nmsg += " (production slot)"
+    }
+    Invoke-Notice $nmsg
+    $deployArgs = @(
         '--name', $name,
         '--resource-group', $resourceGroup,
         '--src-path', $srcPath,
