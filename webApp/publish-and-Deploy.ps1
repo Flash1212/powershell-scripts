@@ -1,3 +1,34 @@
+<#
+.SYNOPSIS
+    This script publishes a .NET application and optionally deploys it to an
+    Azure Web App.
+.DESCRIPTION
+    The script takes the path to a .csproj file, publishes the application to a
+    local directory, and optionally deploys it to an Azure Web App.
+.PARAMETER CsprojPath
+    The path to the .csproj file of the application to be published.
+.PARAMETER DeployApp
+    A switch indicating whether to deploy the application to Azure after
+    publishing.
+.PARAMETER EnvFilePath
+    The path to a .env file containing environment variables needed for
+    deployment.
+.PARAMETER SlotName
+    The name of the deployment slot to deploy to (optional). If not specified,
+    the application will be deployed to the production slot.
+.EXAMPLE
+    .\publish-and-Deploy.ps1 -CsprojPath "C:\MyApp\MyApp.csproj" -DeployApp `
+    -EnvFilePath "C:\MyApp\.env"
+    This command publishes the application defined in MyApp.csproj and deploys
+    it to Azure using the environment variables defined in .env.
+.NOTES
+    - Ensure that the Azure CLI is installed and logged in before running this
+        script.
+    - The .env file should contain the necessary environment variables for
+        deployment, such as:
+        - SITENAME
+        - RESOURCEGROUP
+#>
 
 param(
     [Parameter(Mandatory = $true)]
